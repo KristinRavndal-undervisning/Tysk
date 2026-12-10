@@ -205,11 +205,23 @@ details.tip summary{cursor:pointer;font-weight:800;color:var(--green)}
 .shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .cd{position:absolute;inset:0;display:grid;place-items:center;font:600 80px Fredoka,sans-serif;color:var(--red);background:rgba(255,255,255,.55)}
 .setup{display:grid;gap:14px;max-width:720px}
-.speed input{width:100%;accent-color:#b3262f;height:32px}.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:700}
+.step{border:2px solid var(--goldf);background:light-dark(#fffaf0,#1d2a20);border-radius:14px;padding:14px 16px}
+.step h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:19px}.step h3 i{font-style:normal;flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:16px}
+.step p{margin:0 0 10px;font-size:15px;color:var(--mute)}.step .lv{margin:0}
+.speed input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:30px;margin:4px 0 0;background:transparent;cursor:pointer}
+.speed input::-webkit-slider-runnable-track{height:10px;border-radius:10px;background:linear-gradient(90deg,#2b7a4b,#d9a843,#b3262f)}
+.speed input::-moz-range-track{height:10px;border-radius:10px;background:linear-gradient(90deg,#2b7a4b,#d9a843,#b3262f)}
+.speed input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid #8a5a35;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.speed input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid #8a5a35}
+.ticks{position:relative;height:36px;margin:0 14px;font-size:14px;font-weight:800;color:var(--ink)}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);padding-top:9px}.ticks span::before{content:"";position:absolute;top:0;left:50%;width:2px;height:7px;background:var(--mute)}
+.ticks span.on{color:var(--red)}
+.ends{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mute);font-weight:700}
+.chosen{font-weight:800;margin:0}.chosen b{color:var(--red)}
 </style>
 <section class="view band pv" id="v-race" hidden><div class="wrap">
  <h1>Rudolf-racet</h1>
- <p class="lead">Velg vanskegrad på setningene og farten til Rudolf. Velg så riktig setning så fort du kan. For hvert riktige svar kjører sleden din et stykke fram. Klarer du 10 riktige før Rudolf når mål? Feil svar gjør at du står stille et øyeblikk. Tastene 1–3 fungerer også.</p>
+ <p class="lead">Velg vanskegrad på setningene og farten til Rudolf. Velg så riktig setning så fort du kan. For hvert riktige svar kjører sleden din et stykke fram. Klarer du 10 riktige før Rudolf når mål? Feil svar koster tid – og på Vanskelig rygger sleden ett steg. Tastene 1–4 fungerer også.</p>
  <div id="race"></div>
 </div></section>
 
@@ -347,6 +359,119 @@ const RAW=[
 [3,'perf','Har du allerede pakket inn alle gavene?','Hast|du|schon|alle Geschenke|eingepackt']
 ];
 const BANK=RAW.map((r,i)=>({id:i,l:r[0],t:r[1],no:r[2],m:r[3].split('|'),s:r[4]?r[4].split('|'):null,p:r[2].trim().endsWith('?')?'?':'.',v:r[1]==='ns2'?2:1}));
+/* ---------- GALE SVARALTERNATIVER (3 per setning, samme rekkefølge som RAW) ---------- */
+const ALT=[
+["Ich kann singen gut.", "Ich gut singen kann.", "Ich singen gut kann."],
+["Wir müssen gehen jetzt.", "Wir jetzt gehen müssen.", "Wir jetzt müssen gehen."],
+["Du darfst öffnen ein Geschenk.", "Du ein Geschenk öffnen darfst.", "Du öffnen darfst ein Geschenk."],
+["Er will bauen einen Schneemann.", "Er einen Schneemann bauen will.", "Er bauen einen Schneemann will."],
+["Sie möchte backen Kekse.", "Sie Kekse backen möchte.", "Sie backen Kekse möchte."],
+["Ihr sollt sein leise.", "Ihr leise sein sollt.", "Ihr leise sollt sein."],
+["Ich muss aufräumen mein Zimmer.", "Ich mein Zimmer aufräumen muss.", "Ich mein Zimmer muss aufräumen."],
+["Wir können kommen morgen.", "Wir morgen kommen können.", "Wir morgen können kommen."],
+["Ich will essen Schokolade.", "Ich Schokolade essen will.", "Ich Schokolade will essen."],
+["Ich habe gegessen Pizza.", "Ich Pizza gegessen habe.", "Ich Pizza habe gegessen."],
+["Er hat geschrieben einen Brief.", "Er einen Brief geschrieben hat.", "Er geschrieben einen Brief hat."],
+["Wir sind gegangen nach Hause.", "Wir nach Hause gegangen sind.", "Wir nach Hause sind gegangen."],
+["Sie hat geschmückt den Weihnachtsbaum.", "Sie den Weihnachtsbaum geschmückt hat.", "Sie den Weihnachtsbaum hat geschmückt."],
+["Du hast gespielt gut.", "Du gut gespielt hast.", "Du gespielt gut hast."],
+["Ich bin aufgestanden früh.", "Ich früh aufgestanden bin.", "Ich aufgestanden früh bin."],
+["Der Weihnachtsmann ist gekommen endlich.", "Der Weihnachtsmann endlich gekommen ist.", "Der Weihnachtsmann endlich ist gekommen."],
+["Wir haben gesungen Weihnachtslieder.", "Wir Weihnachtslieder gesungen haben.", "Wir Weihnachtslieder haben gesungen."],
+["Ich muss kaufen am Samstag Geschenke.", "Ich am Samstag Geschenke kaufen muss.", "Ich muss am Samstag kaufen Geschenke."],
+["Wir wollen fahren im Winter nach Berlin.", "Wir im Winter nach Berlin fahren wollen.", "Wir wollen im Winter fahren nach Berlin."],
+["Kannst helfen du mir?", "Kannst du helfen mir?", "Kannst mir du helfen?"],
+["Meine Schwester darf aufbleiben heute lange.", "Meine Schwester heute lange aufbleiben darf.", "Meine Schwester darf heute aufbleiben lange."],
+["Ihr müsst anzünden die Kerzen vorsichtig.", "Ihr die Kerzen vorsichtig anzünden müsst.", "Ihr müsst die Kerzen anzünden vorsichtig."],
+["Ich habe gesehen gestern einen Film.", "Ich gestern einen Film gesehen habe.", "Ich habe gestern gesehen einen Film."],
+["Wir haben gebacken am Wochenende Plätzchen.", "Wir am Wochenende Plätzchen gebacken haben.", "Wir haben am Wochenende gebacken Plätzchen."],
+["Mein Bruder ist gefahren mit dem Zug nach Hamburg.", "Mein Bruder mit dem Zug nach Hamburg gefahren ist.", "Mein Bruder ist mit dem Zug gefahren nach Hamburg."],
+["Hast gemacht du deine Hausaufgaben?", "Hast du gemacht deine Hausaufgaben?", "Hast deine Hausaufgaben du gemacht?"],
+["Die Kinder haben gespielt im Schnee.", "Die Kinder im Schnee gespielt haben.", "Die Kinder gespielt haben im Schnee."],
+["Sie ist gekommen um sieben Uhr nach Hause.", "Sie um sieben Uhr nach Hause gekommen ist.", "Sie ist um sieben Uhr gekommen nach Hause."],
+["Ich bleibe zu Hause, weil ich bin krank.", "Ich bleibe zu Hause, weil bin ich krank.", "Ich zu Hause bleibe, weil ich krank bin."],
+["Er sagt, dass das Essen ist lecker.", "Er sagt, dass ist das Essen lecker.", "Er sagt, dass lecker das Essen ist."],
+["Wir gehen nach draußen, wenn schneit es.", "Wir nach draußen gehen, wenn schneit es.", "Wir nach draußen gehen, wenn es schneit."],
+["Ich weiß, dass du magst Weihnachten.", "Ich weiß, dass magst du Weihnachten.", "Ich weiß, dass Weihnachten magst du."],
+["Sie ist froh, weil sie bekommt ein Geschenk.", "Sie ist froh, weil bekommt sie ein Geschenk.", "Sie ist froh, weil ein Geschenk sie bekommt."],
+["Ich trinke Kakao, wenn mir ist kalt.", "Ich trinke Kakao, wenn ist mir kalt.", "Ich Kakao trinke, wenn mir kalt ist."],
+["Weißt du, ob heute der Laden ist offen?", "Weißt du, ob ist der Laden offen heute?", "Weißt du, ob der Laden ist heute offen?"],
+["Wir singen, während Papa deckt den Tisch.", "Wir singen, während deckt Papa den Tisch.", "Wir singen, während den Tisch deckt Papa."],
+["Ich komme nicht, weil ich habe keine Zeit.", "Ich komme nicht, weil habe ich keine Zeit.", "Ich komme nicht, weil keine Zeit ich habe."],
+["Er hofft, dass morgen es schneit.", "Er hofft, dass schneit es morgen.", "Er hofft, dass morgen schneit es."],
+["Ich kann nicht kommen, weil ich muss arbeiten.", "Ich kann nicht kommen, weil muss ich arbeiten.", "Ich nicht kommen kann, weil ich muss arbeiten."],
+["Ich glaube, dass er hat den Film gesehen.", "Ich glaube, dass hat er den Film gesehen.", "Ich glaube, dass er den Film hat gesehen."],
+["Sie ist müde, weil sie hat lange getanzt.", "Sie müde ist, weil sie lange getanzt hat.", "Sie ist müde, weil sie lange hat getanzt."],
+["Wir wissen, dass wir müssen morgen früh aufstehen.", "Wir wissen, dass müssen wir morgen früh aufstehen.", "Wir wissen, dass wir morgen früh müssen aufstehen."],
+["Mama fragt, ob wir wollen den Baum schmücken.", "Mama fragt, ob wollen wir den Baum schmücken.", "Mama fragt, ob wir den Baum wollen schmücken."],
+["Ich bin froh, dass du bist gekommen.", "Ich bin froh, dass bist du gekommen.", "Ich froh bin, dass du gekommen bist."],
+["Er lacht, weil der Hund hat den Kuchen gefressen.", "Er lacht, weil hat der Hund den Kuchen gefressen.", "Er lacht, weil der Hund den Kuchen hat gefressen."],
+["Ich rufe dich an, wenn ich bin zu Hause angekommen.", "Ich rufe dich an, wenn zu Hause angekommen ich bin.", "Ich rufe dich an, wenn ich zu Hause bin angekommen."],
+["Er erzählt, dass er ist in Norwegen gewesen.", "Er erzählt, dass ist er in Norwegen gewesen.", "Er erzählt, dass er in Norwegen ist gewesen."],
+["Ich weiß nicht, ob ich darf das Geschenk öffnen.", "Ich weiß nicht, ob ich öffnen das Geschenk darf.", "Ich weiß nicht, ob ich das Geschenk darf öffnen."],
+["Die Kinder sind glücklich, weil sie haben viel gespielt.", "Die Kinder glücklich sind, weil sie viel gespielt haben.", "Die Kinder sind glücklich, weil sie viel haben gespielt."],
+["Wir bleiben zu Hause, weil wir wollen fernsehen.", "Wir bleiben zu Hause, weil wollen wir fernsehen.", "Wir zu Hause bleiben, weil wir wollen fernsehen."],
+["Am Heiligabend wir haben mit unserer Familie gegessen.", "Am Heiligabend wir mit unserer Familie gegessen haben.", "Am Heiligabend haben wir gegessen mit unserer Familie."],
+["In den Ferien ich möchte meine Oma besuchen.", "In den Ferien ich meine Oma besuchen möchte.", "In den Ferien möchte ich besuchen meine Oma."],
+["Vor dem Essen du sollst dir die Hände waschen.", "Vor dem Essen du dir die Hände waschen sollst.", "Vor dem Essen sollst du dir waschen die Hände."],
+["Hast schon du eingepackt alle Geschenke?", "Hast du eingepackt schon alle Geschenke?", "Hast du schon eingepackt alle Geschenke?"]
+];
+const CHECK=[
+"Ich kann gut singen.",
+"Wir müssen jetzt gehen.",
+"Du darfst ein Geschenk öffnen.",
+"Er will einen Schneemann bauen.",
+"Sie möchte Kekse backen.",
+"Ihr sollt leise sein.",
+"Ich muss mein Zimmer aufräumen.",
+"Wir können morgen kommen.",
+"Ich will Schokolade essen.",
+"Ich habe Pizza gegessen.",
+"Er hat einen Brief geschrieben.",
+"Wir sind nach Hause gegangen.",
+"Sie hat den Weihnachtsbaum geschmückt.",
+"Du hast gut gespielt.",
+"Ich bin früh aufgestanden.",
+"Der Weihnachtsmann ist endlich gekommen.",
+"Wir haben Weihnachtslieder gesungen.",
+"Ich muss am Samstag Geschenke kaufen.",
+"Wir wollen im Winter nach Berlin fahren.",
+"Kannst du mir helfen?",
+"Meine Schwester darf heute lange aufbleiben.",
+"Ihr müsst die Kerzen vorsichtig anzünden.",
+"Ich habe gestern einen Film gesehen.",
+"Wir haben am Wochenende Plätzchen gebacken.",
+"Mein Bruder ist mit dem Zug nach Hamburg gefahren.",
+"Hast du deine Hausaufgaben gemacht?",
+"Die Kinder haben im Schnee gespielt.",
+"Sie ist um sieben Uhr nach Hause gekommen.",
+"Ich bleibe zu Hause, weil ich krank bin.",
+"Er sagt, dass das Essen lecker ist.",
+"Wir gehen nach draußen, wenn es schneit.",
+"Ich weiß, dass du Weihnachten magst.",
+"Sie ist froh, weil sie ein Geschenk bekommt.",
+"Ich trinke Kakao, wenn mir kalt ist.",
+"Weißt du, ob der Laden heute offen ist?",
+"Wir singen, während Papa den Tisch deckt.",
+"Ich komme nicht, weil ich keine Zeit habe.",
+"Er hofft, dass es morgen schneit.",
+"Ich kann nicht kommen, weil ich arbeiten muss.",
+"Ich glaube, dass er den Film gesehen hat.",
+"Sie ist müde, weil sie lange getanzt hat.",
+"Wir wissen, dass wir morgen früh aufstehen müssen.",
+"Mama fragt, ob wir den Baum schmücken wollen.",
+"Ich bin froh, dass du gekommen bist.",
+"Er lacht, weil der Hund den Kuchen gefressen hat.",
+"Ich rufe dich an, wenn ich zu Hause angekommen bin.",
+"Er erzählt, dass er in Norwegen gewesen ist.",
+"Ich weiß nicht, ob ich das Geschenk öffnen darf.",
+"Die Kinder sind glücklich, weil sie viel gespielt haben.",
+"Wir bleiben zu Hause, weil wir fernsehen wollen.",
+"Am Heiligabend haben wir mit unserer Familie gegessen.",
+"In den Ferien möchte ich meine Oma besuchen.",
+"Vor dem Essen sollst du dir die Hände waschen.",
+"Hast du schon alle Geschenke eingepackt?"
+];
 const TYPE={mod:'Modalverb',perf:'Presens perfektum',ns:'Leddsetning',ns2:'Leddsetning'};
 const MODES={dra:'Dra og slipp',flervalg:'Flervalg',skriv:'Skriv selv'};
 const LV=[['1','Lett'],['2','Middels'],['3','Vanskelig'],['alle','Blandet']];
@@ -360,14 +485,8 @@ const tgt=s=>s.s||s.m;
 const full=(s,T)=>s.s?s.m.join(' ')+', '+(T||s.s).join(' ')+s.p:(T||s.m).join(' ')+s.p;
 const move=(a,f,t)=>{a=a.slice();const[x]=a.splice(f,1);a.splice(t,0,x);return a};
 const norm=x=>x.replace(/[.,!?;:«»"]/g,' ').replace(/\s+/g,' ').trim();
-function wrongs(s){
- const T=tgt(s),n=T.length,out=[],key=T.join(' ');
- const add=a=>{const k=a.join(' ');if(k!==key&&!out.some(o=>o.join(' ')===k))out.push(a)};
- if(s.s){add(move(T,n-1,2));add(move(T,n-1,1));if(s.v===2)add(move(T,n-1,n-2));}
- else{const f=s.p==='?'?0:1;add(move(T,n-1,f+1));if(f)add(move(T,f,n-1));else add(move(T,n-1,2));add(move(T,n-1,n-2));}
- let g=0;while(out.length<3&&g++<80)add([T[0],...shuf(T.slice(1))]);
- return shuf(out).slice(0,3);
-}
+BANK.forEach((s,i)=>{s.alt=ALT[i]||[];
+ if(s.alt.length!==3||new Set(s.alt).size!==3||s.alt.includes(full(s))||CHECK[i]!==full(s))console.warn('Svaralternativer mangler eller stemmer ikke for setning nr. '+(i+1)+': '+full(s))});
 function hl(s){
  const w=(a,set)=>a.map((x,i)=>set.has(i)?`<b class="vb">${esc(x)}</b>`:esc(x)).join(' ');
  if(s.s){const n=s.s.length;return esc(s.m.join(' '))+', '+w(s.s,new Set(s.v===2?[n-2,n-1]:[n-1]))+s.p}
@@ -414,7 +533,7 @@ function renderP(mode){
  let body='';
  if(mode==='dra'){st.ans=[];st.order=shuf(T.map((_,i)=>i));
   body=`${s.s?`<p class="given">${esc(s.m.join(' '))}, …</p>`:''}<div class="line" aria-label="Svarlinje"></div><div class="pool" aria-label="Ord du kan bruke"></div>`}
- if(mode==='flervalg'){st.opts=shuf([T,...wrongs(s)]).map(x=>full(s,x));
+ if(mode==='flervalg'){st.opts=shuf([full(s),...s.alt]);
   body=`<div class="opts">${st.opts.map((o,k)=>`<button class="opt" data-k="${k}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>`}
  if(mode==='skriv'){
   body=`<div class="wr">${s.s?`<label for="inp" class="given">${esc(s.m.join(' '))},</label>`:''}<input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${s.s?'Skriv leddsetningen …':'Skriv setningen på tysk …'}"><button class="btn ghost ss" type="button" data-a="ss" aria-label="Sett inn dobbel-s (ß)">ß</button><button class="btn" type="button" data-a="check">Sjekk</button></div>
@@ -520,21 +639,30 @@ const RL={'1':{n:'Lett'},'2':{n:'Middels'},'3':{n:'Vanskelig'}},GOAL=10;
 const RC={lv:'1',t:90,run:false,timers:[]};
 const RUDOLF=`<svg viewBox="0 -10 86 76" aria-hidden="true"><circle cx="79" cy="14" r="9" fill="#ff6b6b" opacity=".3"/><path d="M20 40v20M31 42v18M50 42v18M60 40v20" stroke="#5a3a22" stroke-width="4" stroke-linecap="round"/><ellipse cx="40" cy="36" rx="26" ry="13" fill="#8a5a35"/><ellipse cx="40" cy="40" rx="18" ry="6" fill="#c39467"/><path d="M14 30l-6-4" stroke="#8a5a35" stroke-width="5" stroke-linecap="round"/><path d="M60 30L68 14" stroke="#8a5a35" stroke-width="10" stroke-linecap="round"/><ellipse cx="70" cy="12" rx="9.5" ry="7.5" fill="#8a5a35"/><path d="M66 6Q61-4 54-3M63 1l-6 2M71 5Q73-5 81-6M74 0l5 2" stroke="#5a3a22" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="71" cy="9" r="1.6" fill="#1a1a1a"/><circle cx="79" cy="14" r="4.5" fill="#e0252f"/></svg>`;
 const SLEIGH=`<svg viewBox="0 0 86 66" aria-hidden="true"><path d="M4 60H70Q82 60 82 48" stroke="#d9a843" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M22 52v8M56 52v8" stroke="#d9a843" stroke-width="3"/><rect x="10" y="12" width="20" height="18" rx="2" fill="#2b7a4b"/><rect x="18" y="12" width="4" height="18" fill="#d9a843"/><circle cx="52" cy="22" r="8" fill="#f1c6a2"/><path d="M45 28Q52 38 59 28Q52 32 45 28Z" fill="#fff"/><path d="M43 18Q47 2 64 4Q56 10 61 18Z" fill="#b3262f"/><rect x="42" y="16" width="20" height="4" rx="2" fill="#fff"/><circle cx="64" cy="4" r="3" fill="#fff"/><path d="M8 52V34Q8 26 18 26H58Q68 26 70 38L72 52Z" fill="#b3262f"/><path d="M12 46H68" stroke="#d9a843" stroke-width="2"/></svg>`;
+const SPN={120:'veldig rolig',110:'rolig',100:'litt rolig',90:'middels',80:'litt rask',70:'rask',60:'lynrask'};
+/* straff ved feil: [pause i ms, ekstra pause per feil på rad, maks pause, steg bakover] */
+const PEN={'1':[2000,500,3500,0],'2':[2000,1000,5000,0],'3':[2000,1000,5000,1]};
 function raceSetup(){
  stopRace();
- $('#race').innerHTML=`<div class="card setup"><h2>Klar for racet?</h2><p style="margin:0"><b>1. Vanskegrad på setningene</b></p>
-  <div class="lv" role="group" aria-label="Vanskegrad på setningene">${['1','2','3'].map(k=>`<button class="chip${k===RC.lv?' on':''}" data-rl="${k}">${RL[k].n}</button>`).join('')}</div>
-  <div class="speed"><label for="rspd"><b>2. Farten til Rudolf:</b> han bruker <b id="rsv">${RC.t}</b> sekunder til mål</label>
-  <input type="range" id="rspd" min="60" max="120" step="10" value="${RC.t}"><div class="ticks" aria-hidden="true"><span>60 – rask</span><span>70</span><span>80</span><span>90</span><span>100</span><span>110</span><span>120 – rolig</span></div></div>
+ $('#race').innerHTML=`<div class="card setup"><h2>Klar for racet? Velg først to ting:</h2>
+  <div class="step"><h3><i>1</i>Hvor vanskelige setninger?</h3><p>Klikk for å velge.</p>
+  <div class="lv" role="group" aria-label="Vanskegrad på setningene">${['1','2','3'].map(k=>`<button class="chip${k===RC.lv?' on':''}" data-rl="${k}" aria-pressed="${k===RC.lv}">${RL[k].n}</button>`).join('')}</div></div>
+  <div class="step speed"><h3><i>2</i>Hvor fort skal Rudolf løpe?</h3><p>Dra i den runde knappen. Lettest til venstre, vanskeligst til høyre.</p>
+  <label for="rspd" class="chosen">Rudolf bruker <b id="rsv">${RC.t} sekunder</b> til mål (<span id="rsn">${SPN[RC.t]}</span>)</label>
+  <input type="range" id="rspd" min="60" max="120" step="10" value="${180-RC.t}" aria-valuetext="${RC.t} sekunder">
+  <div class="ticks" aria-hidden="true">${[120,110,100,90,80,70,60].map((t,i)=>`<span style="left:${i*100/6}%" class="${t===RC.t?'on':''}">${t}</span>`).join('')}</div>
+  <div class="ends"><span>Rolig – lettest</span><span>Rask – vanskeligst</span></div></div>
+  <p class="chosen">Du har valgt: <b id="rsum">${RL[RC.lv].n} setninger · Rudolf ${RC.t} sek</b></p>
   <div class="acts" style="margin-top:0"><button class="btn gold" data-rs>Start racet</button></div></div>`;
  $('#race').onclick=e=>{const rr=e.target.closest('[data-rr]');if(rr){const r=$('#race .rr');r.hidden=!r.hidden;rr.textContent=r.hidden?'Se resultater for racet':'Skjul resultater for racet';return}
   const c=e.target.closest('[data-rl],[data-rs],[data-ro],[data-ra]');if(!c)return;
   if(c.dataset.rl){RC.lv=c.dataset.rl;raceSetup()}else if(c.hasAttribute('data-rs'))raceStart();else if(c.hasAttribute('data-ro'))raceSetup();else raceAns(+c.dataset.ra)};
- $('#rspd').oninput=e=>{RC.t=+e.target.value;$('#rsv').textContent=RC.t};
+ $('#rspd').oninput=e=>{RC.t=180-(+e.target.value);$('#rsv').textContent=RC.t+' sekunder';$('#rsn').textContent=SPN[RC.t];e.target.setAttribute('aria-valuetext',RC.t+' sekunder');
+  $('#rsum').textContent=`${RL[RC.lv].n} setninger · Rudolf ${RC.t} sek`;document.querySelectorAll('#race .ticks span').forEach(x=>x.classList.toggle('on',+x.textContent===RC.t))};
 }
 function raceStart(){
- RC.q=shuf(BANK.filter(s=>s.l===+RC.lv));RC.res=[];RC.qi=0;RC.pos=0;RC.wrong=0;RC.lock=true;
- $('#race').innerHTML=`<div class="rhud"><span id="rt">Tid: 0 s</span><span id="rp">Riktige: 0 / ${GOAL}</span><span>Rudolf bruker ${RC.t} sek</span></div>
+ RC.q=shuf(BANK.filter(s=>s.l===+RC.lv));RC.res=[];RC.qi=0;RC.pos=0;RC.ok=0;RC.wrong=0;RC.streak=0;RC.lock=true;
+ $('#race').innerHTML=`<div class="rhud"><span id="rt">Tid: 0 s</span><span id="rp">Steg: 0/${GOAL}</span><span>${RL[RC.lv].n} · Rudolf ${RC.t} sek</span></div>
   <div class="track"><div class="lane a"><span>Rudolf</span><div class="sprite" id="rud" style="left:0">${RUDOLF}</div></div><div class="lane b"><span>Du</span><div class="sprite" id="sle" style="left:0">${SLEIGH}</div></div><div class="fin"></div><div class="cd" id="cd">3</div></div>
   <div class="card" id="rq"><p class="no">Gjør deg klar …</p></div>`;
  $('.rhud').scrollIntoView({block:'start'});
@@ -546,23 +674,29 @@ function tick(){if(!RC.run)return;const el=(performance.now()-RC.t0)/1000,p=Math
  const r=$('#rud');if(!r){RC.run=false;return}r.style.left=at(p);$('#rt').textContent=`Tid: ${el.toFixed(0)} s`;
  if(p>=1)return raceEnd(false);RC.raf=requestAnimationFrame(tick)}
 function ask(){
- const s=RC.s=RC.q[RC.qi++%RC.q.length];RC.opts=shuf([tgt(s),...wrongs(s).slice(0,2)]).map(x=>full(s,x));RC.lock=false;
+ const s=RC.s=RC.q[RC.qi++%RC.q.length],right=full(s);
+ const opts=RC.lv==='1'?shuf(s.alt).slice(0,2):s.alt;   /* Lett: 2 tilfeldige av 3 gale, Middels/Vanskelig: alle 3 */
+ RC.opts=shuf([right,...opts]);RC.lock=false;
  $('#rq').innerHTML=`<p class="no">${esc(s.no)}</p><div class="opts">${RC.opts.map((o,k)=>`<button class="opt" data-ra="${k}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div><div class="fb"></div>`;
 }
 function raceAns(k){
  if(!RC.run||RC.lock||k>=RC.opts.length)return;RC.lock=true;const right=full(RC.s),ok=RC.opts[k]===right;
  logA('Rudolf-racet',RC.s,ok,RC.opts[k]);RC.res.push({s:RC.s,ok,ans:RC.opts[k]});
- document.querySelectorAll('#rq .opt').forEach((b,j)=>{if(RC.opts[j]===right)b.classList.add('r');else if(j===k)b.classList.add('w')});
- if(ok){RC.pos++;$('#sle').style.left=at(RC.pos/GOAL);$('#rp').textContent=`Riktige: ${RC.pos} / ${GOAL}`;
+ document.querySelectorAll('#rq .opt').forEach((b,j)=>{b.disabled=true;if(RC.opts[j]===right)b.classList.add('r');else if(j===k)b.classList.add('w')});
+ if(ok){RC.streak=0;RC.ok++;RC.pos++;$('#sle').style.left=at(RC.pos/GOAL);$('#rp').textContent=`Steg: ${RC.pos}/${GOAL}`;
   if(RC.pos>=GOAL)return raceEnd(true);RC.timers.push(setTimeout(ask,380))}
- else{RC.wrong++;const sl=$('#sle');sl.classList.remove('shake');void sl.offsetWidth;sl.classList.add('shake');
-  $('#rq .fb').innerHTML=`<div class="bad"><p class="ans">${hl(RC.s)}</p></div>`;RC.timers.push(setTimeout(ask,1600))}
+ else{RC.wrong++;RC.streak++;const [p0,add,max,back]=PEN[RC.lv],ms=Math.min(max,p0+add*(RC.streak-1));
+  const moved=back&&RC.pos>0;if(moved){RC.pos-=back;$('#sle').style.left=at(RC.pos/GOAL);$('#rp').textContent=`Steg: ${RC.pos}/${GOAL}`}
+  const sl=$('#sle');sl.classList.remove('shake');void sl.offsetWidth;sl.classList.add('shake');
+  $('#rq .fb').innerHTML=`<div class="bad"><p><strong>Feil!</strong> ${moved?'Sleden rygger ett steg og':'Sleden'} står fast i <b id="pen">${Math.ceil(ms/1000)}</b> sek.${RC.streak>1?' Flere feil på rad gir lengre ventetid.':''}</p><p class="ans">${hl(RC.s)}</p></div>`;
+  const t0=performance.now(),cd=()=>{const left=Math.ceil((ms-(performance.now()-t0))/1000),e=$('#pen');if(e&&left>0){e.textContent=left;RC.timers.push(setTimeout(cd,250))}};cd();
+  RC.timers.push(setTimeout(ask,ms))}
 }
 function raceEnd(win){
  const tm=((performance.now()-RC.t0)/1000).toFixed(1);RC.run=false;cancelAnimationFrame(RC.raf);
- S.games.push({g:'Rudolf-racet',d:`${RL[RC.lv].n}, Rudolf ${RC.t} sek: ${win?'slo Rudolf':'Rudolf vant'} – ${RC.pos} riktige, ${RC.wrong} feil, ${tm} s`,ts:Date.now()});save();
+ S.games.push({g:'Rudolf-racet',d:`${RL[RC.lv].n}, Rudolf ${RC.t} sek: ${win?'Du vant':'Du tapte'}. ${RC.ok} rette svar av ${RC.ok+RC.wrong} besvarte spørsmål.${win?'':` Sleden kom til steg ${RC.pos} av ${GOAL}.`} Tid: ${tm} s.`,ts:Date.now()});save();
  $('#rq').innerHTML=`<div class="done"><div class="stars">${[0,1,2].map(i=>`<svg class="${win&&(i<1||RC.wrong<=3-i*1.5)?'on':''}" aria-hidden="true"><use href="#star"/></svg>`).join('')}</div>
-  <h2>${win?'Du slo Rudolf!':'Rudolf vant denne gangen …'}</h2><p>${win?`Du klarte ${GOAL} riktige på ${tm} sekunder med ${RC.wrong} feil.`:`Du fikk ${RC.pos} av ${GOAL} riktige før Rudolf kom i mål. Prøv igjen!`}</p>
+  <h2>${win?'Du slo Rudolf!':'Rudolf vant denne gangen …'}</h2><p>${win?`Du vant. ${RC.ok} rette svar av ${RC.ok+RC.wrong} besvarte spørsmål. Tid: ${tm} s.`:`Du fikk ${RC.ok} riktige før Rudolf kom i mål. Prøv igjen!`}</p>
   <div class="acts"><button class="btn gold" data-rs>Kjør igjen</button><button class="btn ghost" data-ro>Bytt vanskegrad eller fart</button><button class="btn ghost" data-rr>Se resultater for racet</button></div><div class="rr" hidden>${roundList(RC.res)}</div></div>`;
 }
 function stopRace(){RC.run=false;cancelAnimationFrame(RC.raf);RC.timers.forEach(clearTimeout);RC.timers=[]}
@@ -729,7 +863,7 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest&&e.target.closest('button,input,textarea,a'))return;
  if(MODES[cur]){const st=PR[cur];if(!st)return;if(st.locked&&e.key==='Enter'){e.preventDefault();nextP(cur);return}
   if(cur==='flervalg'&&!st.locked&&/^[1-4]$/.test(e.key))chooseOpt(cur,+e.key-1)}
- if(cur==='race'&&/^[1-3]$/.test(e.key))raceAns(+e.key-1);
+ if(cur==='race'&&/^[1-4]$/.test(e.key))raceAns(+e.key-1);
 });
 document.addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key)&&e.target.closest&&e.target.closest('button.opt')){if(cur==='flervalg')chooseOpt(cur,+e.key-1);if(cur==='race')raceAns(+e.key-1)}});
 
